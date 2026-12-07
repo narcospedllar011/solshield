@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolShield — Pre-Swap Solana Token Safety & Liquidity X-Ray</title>
+  <meta name="description" content="Plain-English Solana SPL token safety check powered by live Solana Mainnet RPC and CoinGecko API: mint/freeze authorities, DEX pool liquidity, pool age, and 24h buy/sell pressure." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">S✓</div>
+        <div>
+          <h1>SolShield</h1>
+          <span>Plain-English Pre-Swap Safety &amp; Liquidity X-Ray on Solana</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a class="cg-badge" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">
+          ● Data powered by CoinGecko API
+        </a>
+        <button id="connectWalletBtn" class="btn">Connect Solana Wallet</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <h2>Check any Solana token in 3 seconds—before you swap.</h2>
+      <p>Paste an SPL token mint address to inspect live on-chain Mint &amp; Freeze Authorities alongside CoinGecko DEX liquidity, pool age, FDV/reserve depth, and 24h sell pressure in plain English.</p>
+
+      <form id="inspectForm" class="search-row">
+        <input
+          id="mintInput"
+          class="search-input"
+          type="text"
+          placeholder="Paste Solana SPL Token Mint Address (e.g. JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN)"
+          spellcheck="false"
+          required
+        />
+        <button type="submit" class="btn btn-primary">Run Safety Check</button>
+        <button type="button" id="copyLinkBtn" class="btn">Copy Shareable Check Link</button>
+      </form>
+
+      <div class="presets">
+        <span>Try live tokens:</span>
+        <button type="button" class="chip" data-mint="JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN">JUP (Revoked Auth)</button>
+        <button type="button" class="chip" data-mint="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263">BONK (Community Meme)</button>
+        <button type="button" class="chip" data-mint="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v">USDC (Regulated Freeze Auth)</button>
+        <button type="button" class="chip" data-mint="HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3">PYTH (Oracle Token)</button>
+        <button type="button" class="chip" data-mint="4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R">RAY (Raydium)</button>
+      </div>
+
+      <div class="api-config-bar">
+        <span>Optional CoinGecko Demo/Analyst Key (0 keys required by default):</span>
+        <input id="cgKeyInput" class="api-input" type="password" placeholder="CG-xxxx (optional)" />
+        <span>Solana RPC:</span>
+        <input id="rpcInput" class="api-input" type="text" value="https://solana-rpc.publicnode.com" />
+      </div>
+    </section>
+
+    <div id="statusBanner" class="status-banner"></div>
+
+    <main id="resultsRoot" style="display: none;">
+      <section id="verdictCard" class="verdict-card">
+        <div class="verdict-header">
+          <div class="token-identity">
+            <img id="tokenLogo" src="" alt="Token icon" />
+            <div>
+              <div id="tokenTitle" class="token-title">—</div>
+              <div id="tokenMintDisplay" class="token-mint">—</div>
+            </div>
+          </div>
+          <div id="scorePill" class="score-pill">
+            <div id="scoreNum" class="score-num">—/100</div>
+            <div id="scoreLabel" class="score-label">—</div>
+          </div>
+        </div>
+
+        <div class="plain-summary">
+          <strong id="headlineSummary">Plain-English Verdict</strong>
+          <ul id="reasonsList"></ul>
+        </div>
+      </section>
+
+      <div class="grid-3">
+        <article class="card">
+          <h3>1. Solana On-Chain Mint Controls</h3>
+          <div class="metric-row">
+            <span>Token Program</span>
+            <span id="mProgram" class="metric-val">—</span>
+          </div>
+          <div class="metric-row">
+            <span>Mint Authority (Can print supply?)</span>
+            <span id="mMintAuth" class="metric-val">—</span>
+          </div>
+          <div class="metric-row">
+            <span>Freeze Authority (Can freeze wallet?)</span>
+            <span id="mFreezeAuth" class="metric-val">—</span>
+          </div>
+          <div class="metric-row">
+            <span>On-Chain Supply &amp; Decimals</span>
+            <span id="mSupply" class="metric-val">—</span>
+          </div>
+          <div class="metric-row">
+            <span>Top-10 Holder Concentration</span>
+            <span id="mHolders" class="metric-val">—</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3>2. CoinGecko Market &amp; Liquidity</h3>
+          <div class="metric-row">
+            <span>Live USD Price (CoinGecko)</span>
+            <span id="mPrice" class="metric-val">—</span>
+          </div>
+          <div class="metric-row">
+            <span>24h Price Change</span>
+            <span id="mChange24h" class="metric-val">—</span>
+          </div>
+          <div class="metric-row">
+            <span>Total DEX Reserve Liquidity</span>
+            <span id="mReserve" class="metric-val">—</span>
+          </div>
+          <div class="metric-row">
+            <span>24h DEX Trading Volume</span>
+            <span id="mVol24h" class="metric-val">—</span>
+          </div>
+          <div class="metric-row">
+            <span>Liquidity-to-FDV Ratio</span>
+            <span id="mLiqFdv" class="metric-val">—</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <h3>3. Pool Age &amp; 24h Sell Pressure</h3>
+          <div class="metric-row">
+            <span>Oldest Active Pool Age</span>
+            <span id="mPoolAge" class="metric-val">—</span>
+          </div>
+          <div class="metric-row">
+            <span>24h Buys vs. Sells (Top Pool)</span>
+            <span id="mBuysSells" class="metric-val">—</span>
+          </div>
+          <div class="metric-row">
+            <span>24h Sell-Side Ratio</span>
+            <span id="mSellRatio" class="metric-val">—</span>
+          </div>
+          <div class="metric-row">
+            <span>Unique 24h Buyers / Sellers</span>
+            <span id="mTraders" class="metric-val">—</span>
+          </div>
+          <div class="metric-row">
+            <span>Max Safe Swap (≤1% Pool Impact)</span>
+            <span id="mMaxSafeSwap" class="metric-val">—</span>
+          </div>
+        </article>
+      </div>
+
+      <section class="card" style="margin-top: 20px;">
+        <h3>Top Live Solana DEX Pools (CoinGecko Onchain Data)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pool Pair</th>
+                <th>DEX</th>
+                <th>Reserve (USD)</th>
+                <th>24h Volume</th>
+                <th>24h Buys / Sells</th>
+                <th>Created</th>
+              </tr>
+            </thead>
+            <tbody id="poolsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <section class="card wallet-section">
+      <h3>Wallet Portfolio X-Ray (Paste Any Solana Wallet or Connect Phantom/Solflare)</h3>
+      <p style="color: var(--muted); font-size: 13.5px; margin-bottom: 12px;">
+        Reads SPL token accounts directly from Solana Mainnet RPC and prices + risk-grades holdings via CoinGecko API.
+      </p>
+      <div class="search-row">
+        <input
+          id="walletInput"
+          class="search-input"
+          type="text"
+          placeholder="Paste any Solana wallet address to scan its SPL token holdings..."
+          spellcheck="false"
+        />
+        <button type="button" id="scanWalletBtn" class="btn">Scan Wallet Holdings</button>
+      </div>
+      <div id="walletResultsWrap" class="table-wrap" style="display: none;">
+        <table>
+          <thead>
+            <tr>
+              <th>Token</th>
+              <th>Balance</th>
+              <th>USD Price (CoinGecko)</th>
+              <th>USD Value</th>
+              <th>24h Change</th>
+              <th>Quick Safety X-Ray</th>
+            </tr>
+          </thead>
+          <tbody id="walletTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div>
+        <strong>SolShield</strong> — Open-source Solana consumer safety tool built for Superteam &times; CoinGecko Long Tail (Dec 2026).
+      </div>
+      <div>
+        Market, DEX pool &amp; liquidity data powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">CoinGecko API</a> &bull; On-chain state read live from Solana Mainnet RPC.
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
